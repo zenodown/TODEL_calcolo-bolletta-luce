@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>Stima Bolletta Luce Nov–Dic 2026</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8;
+      --accent: #facc15; --border: #334155; --ok: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 680px; margin: 0 auto; display: grid; gap: 14px; }
+    h1 { font-size: 1.25rem; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin: 2px 0 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .card h2 { font-size: 1rem; margin: 0 0 10px; color: var(--accent); }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); }
+    input, select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 10px; font-size: 0.95rem;
+    }
+    .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(148,163,184,0.14); font-size: 0.92rem; }
+    .row:last-child { border-bottom: 0; }
+    .total { font-size: 1.5rem; font-weight: 700; color: var(--ok); text-align: right; margin-top: 8px; }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: var(--accent); color: #0f172a; border: 0; border-radius: 10px;
+      padding: 10px 14px; font-weight: 700; cursor: pointer;
+    }
+    button.sec { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .badge { font-size: 0.78rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <h1>⚡ Stima Bolletta Nov–Dic 2026</h1>
+      <p class="sub">Base: fattura Set–Ott 2026 (61 gg, 3,0 kW, offerta monoraria) — nessun dato personale salvato su server.</p>
+    </div>
+
+    <div class="card">
+      <h2>1. Letture contatore (kWh)</h2>
+      <div class="badge" style="margin-bottom:8px;">Iniziale bloccata al 31/10/2026 (1692 / 1115 / 1177 = 3984)</div>
+      <div class="grid3">
+        <label>F1 Fine Dicembre <input id="f1_end" type="number" step="1" value="1718" /></label>
+        <label>F2 Fine Dicembre <input id="f2_end" type="number" step="1" value="1141" /></label>
+        <label>F3 Fine Dicembre <input id="f3_end" type="number" step="1" value="1209" /></label>
+      </div>
+      <div class="grid2" style="margin-top:10px;">
+        <label>Giorni periodo <input id="days" type="number" step="1" value="61" /></label>
+        <label>Modalità fiscale
+          <select id="tax_mode">
+            <option value="detail">Accisa 0,0227 €/kWh + IVA 10%</option>
+            <option value="ratio">Incidenza storica (~13,93%)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Parametri tariffari modificabili</h2>
+      <div class="grid3">
+        <label>Prezzo medio (€/kWh) <input id="kwh_price" type="number" step="0.000001" value="0.175833" /></label>
+        <label>Quota fissa 2 mesi (€) <input id="fixed_2m" type="number" step="0.01" value="26.63" /></label>
+        <label>Quota potenza (€) <input id="power_cost" type="number" step="0.01" value="11.86" /></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Risultato stimato</h2>
+      <div class="row"><span>ΔF1 / ΔF2 / ΔF3</span><span id="dfasce">—</span></div>
+      <div class="row"><span>Consumo periodo</span><span id="kwh_tot">—</span></div>
+      <div class="row"><span>Quota consumi stimata</span><span id="c_cons">—</span></div>
+      <div class="row"><span>Quota fissa + potenza</span><span id="c_fix">—</span></div>
+      <div class="row"><span>Imponibile</span><span id="c_imp">—</span></div>
+      <div class="row"><span>Accise e IVA stimate</span><span id="c_tax">—</span></div>
+      <div class="total" id="c_tot">—</div>
+      <div class="btns" style="margin-top:12px;">
+        <button id="save_btn" type="button">Salva parametri</button>
+        <button id="reset_btn" class="sec" type="button">Ripristina Set–Ott (84 kWh)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BASE = { f1: 1692, f2: 1115, f3: 1177, accisa: 0.0227, iva: 0.10, impRef: 53.26, taxRef: 7.42 };
+    const DEFAULTS = { f1_end: 1718, f2_end: 1141, f3_end: 1209, days: 61, tax_mode: "detail", kwh_price: 0.175833, fixed_2m: 26.63, power_cost: 11.86 };
+    const ids = Object.keys(DEFAULTS);
+    const fmt = (n) => n.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+
+    function load() {
+      const saved = JSON.parse(localStorage.getItem("pwa_luce_cfg") || "null") || DEFAULTS;
+      ids.forEach((id) => { if (saved[id] !== undefined) document.getElementById(id).value = saved[id]; });
+      calc();
+    }
+
+    function calc() {
+      const f1e = +document.getElementById("f1_end").value || 0;
+      const f2e = +document.getElementById("f2_end").value || 0;
+      const f3e = +document.getElementById("f3_end").value || 0;
+      const days = +document.getElementById("days").value || 61;
+      const mode = document.getElementById("tax_mode").value;
+      const price = +document.getElementById("kwh_price").value || 0;
+      const fixed2m = +document.getElementById("fixed_2m").value || 0;
+      const power = (+document.getElementById("power_cost").value || 0) * (days / 61);
+
+      const d1 = Math.max(0, f1e - BASE.f1);
+      const d2 = Math.max(0, f2e - BASE.f2);
+      const d3 = Math.max(0, f3e - BASE.f3);
+      const kwh = d1 + d2 + d3;
+
+      const cCons = kwh * price;
+      const imp = cCons + fixed2m + power;
+      const tax = mode === "detail"
+        ? (kwh * BASE.accisa + imp) * BASE.iva + (kwh * BASE.accisa)
+        : imp * (BASE.taxRef / BASE.impRef);
+
+      document.getElementById("dfasce").textContent = `${d1} / ${d2} / ${d3} kWh`;
+      document.getElementById("kwh_tot").textContent = `${kwh} kWh (~${(kwh / days).toFixed(2)}/g)`;
+      document.getElementById("c_cons").textContent = fmt(cCons);
+      document.getElementById("c_fix").textContent = fmt(fixed2m + power);
+      document.getElementById("c_imp").textContent = fmt(imp);
+      document.getElementById("c_tax").textContent = fmt(tax);
+      document.getElementById("c_tot").textContent = fmt(imp + tax);
+    }
+
+    ids.forEach((id) => document.getElementById(id).addEventListener("input", calc));
+    document.getElementById("save_btn").addEventListener("click", () => {
+      const cfg = {};
+      ids.forEach((id) => { cfg[id] = document.getElementById(id).value; });
+      localStorage.setItem("pwa_luce_cfg", JSON.stringify(cfg));
+      alert("Parametri salvati in locale.");
+    });
+    document.getElementById("reset_btn").addEventListener("click", () => {
+      localStorage.removeItem("pwa_luce_cfg");
+      load();
+    });
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+    load();
+  </script>
+</body>
+</html>
