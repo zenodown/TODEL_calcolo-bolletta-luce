@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-title" content="Calcolo bolletta luce" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>Calcolo bolletta luce</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162032;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #facc15;
+      --accent-dark: #eab308;
+      --border: #334155;
+      --ok: #22c55e;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #1e293b 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: clamp(12px, 3vw, 28px);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      gap: clamp(14px, 2vw, 22px);
+    }
+
+    header {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    h1 {
+      font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: clamp(0.84rem, 1.4vw, 0.95rem);
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    /* Layout responsive: 1 colonna (smartphone), 2 colonne (desktop) */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: clamp(14px, 2vw, 20px);
+      align-items: start;
+    }
+
+    .inputs-col {
+      display: grid;
+      gap: clamp(14px, 2vw, 20px);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: clamp(14px, 2.2vw, 22px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .card h2 {
+      font-size: clamp(0.98rem, 1.5vw, 1.1rem);
+      margin: 0 0 12px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-bottom: 12px;
+    }
+
+    .grid-fields {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .grid-fields-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 1rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.18);
+    }
+
+    .summary-card {
+      background: linear-gradient(180deg, #1e293b 0%, #162032 100%);
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: clamp(0.9rem, 1.3vw, 0.98rem);
+    }
+
+    .row span:first-child {
+      color: var(--muted);
+    }
+
+    .row span:last-child {
+      font-weight: 600;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .row.highlight {
+      border-bottom: 1px solid var(--border);
+      padding: 11px 0;
+    }
+
+    .total-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: rgba(34, 197, 94, 0.08);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .total-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .total {
+      font-size: clamp(1.45rem, 3vw, 1.9rem);
+      font-weight: 800;
+      color: var(--ok);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btns {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+
+    button:hover {
+      background: var(--accent-dark);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.sec {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button.sec:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 10px 18px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      z-index: 100;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Tablet (>= 600px) */
+    @media (min-width: 600px) {
+      .grid-fields {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .grid-fields-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .btns {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    /* Desktop (>= 920px) */
+    @media (min-width: 920px) {
+      .layout {
+        grid-template-columns: 1.25fr 0.85fr;
+      }
+      .summary-card {
+        position: sticky;
+        top: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>⚡ Calcolo bolletta luce</h1>
+      <p class="sub">Stima periodo Nov–Dic 2026 su base Set–Ott 2026 (61 gg, 3,0 kW, offerta monoraria). Tutti i dati restano in locale sul dispositivo.</p>
+    </header>
+
+    <main class="layout">
+      <div class="inputs-col">
+        <section class="card">
+          <h2>1. Letture contatore (kWh)</h2>
+          <div class="badge">Lettura iniziale al 31/10/2026 — F1: <strong>1692</strong> · F2: <strong>1115</strong> · F3: <strong>1177</strong> (Tot: 3984)</div>
+          <div class="grid-fields">
+            <label>F1 Fine Dicembre
+              <input id="f1_end" type="number" inputmode="numeric" step="1" value="1718" />
+            </label>
+            <label>F2 Fine Dicembre
+              <input id="f2_end" type="number" inputmode="numeric" step="1" value="1141" />
+            </label>
+            <label>F3 Fine Dicembre
+              <input id="f3_end" type="number" inputmode="numeric" step="1" value="1209" />
+            </label>
+          </div>
+          <div class="grid-fields-2">
+            <label>Giorni periodo
+              <input id="days" type="number" inputmode="numeric" step="1" value="61" />
+            </label>
+            <label>Modalità fiscale
+              <select id="tax_mode">
+                <option value="detail">Accisa 0,0227 €/kWh + IVA 10%</option>
+                <option value="ratio">Incidenza storica (~13,93%)</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>2. Parametri tariffari modificabili</h2>
+          <div class="grid-fields">
+            <label>Prezzo medio (€/kWh)
+              <input id="kwh_price" type="number" inputmode="decimal" step="0.000001" value="0.175833" />
+            </label>
+            <label>Quota fissa 2 mesi (€)
+              <input id="fixed_2m" type="number" inputmode="decimal" step="0.01" value="26.63" />
+            </label>
+            <label>Quota potenza (€)
+              <input id="power_cost" type="number" inputmode="decimal" step="0.01" value="11.86" />
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <section class="card summary-card">
+        <h2>3. Risultato stimato</h2>
+        <div class="row"><span>Consumi ΔF1 / ΔF2 / ΔF3</span><span id="dfasce">—</span></div>
+        <div class="row highlight"><span>Consumo totale periodo</span><span id="kwh_tot">—</span></div>
+        <div class="row"><span>Quota consumi stimata</span><span id="c_cons">—</span></div>
+        <div class="row"><span>Quota fissa + potenza</span><span id="c_fix">—</span></div>
+        <div class="row highlight"><span>Imponibile</span><span id="c_imp">—</span></div>
+        <div class="row"><span>Accise e IVA stimate</span><span id="c_tax">—</span></div>
+        <div class="total-box">
+          <span class="total-label">TOTALE STIMATO</span>
+          <span class="total" id="c_tot">—</span>
+        </div>
+        <div class="btns">
+          <button id="save_btn" type="button">Salva parametri</button>
+          <button id="reset_btn" class="sec" type="button">Ripristina Set–Ott (84 kWh)</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast">Parametri salvati in locale</div>
+
+  <script>
+    const BASE = { f1: 1692, f2: 1115, f3: 1177, accisa: 0.0227, iva: 0.10, impRef: 53.26, taxRef: 7.42 };
+    const DEFAULTS = { f1_end: 1718, f2_end: 1141, f3_end: 1209, days: 61, tax_mode: "detail", kwh_price: 0.175833, fixed_2m: 26.63, power_cost: 11.86 };
+    const ids = Object.keys(DEFAULTS);
+    const fmt = (n) => n.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function load() {
+      const saved = JSON.parse(localStorage.getItem("pwa_luce_cfg_v2") || "null") || DEFAULTS;
+      ids.forEach((id) => {
+        if (saved[id] !== undefined) document.getElementById(id).value = saved[id];
+      });
+      calc();
+    }
+
+    function calc() {
+      const f1e = +document.getElementById("f1_end").value || 0;
+      const f2e = +document.getElementById("f2_end").value || 0;
+      const f3e = +document.getElementById("f3_end").value || 0;
+      const days = Math.max(1, +document.getElementById("days").value || 61);
+      const mode = document.getElementById("tax_mode").value;
+      const price = +document.getElementById("kwh_price").value || 0;
+      const fixed2m = +document.getElementById("fixed_2m").value || 0;
+      const power = (+document.getElementById("power_cost").value || 0) * (days / 61);
+
+      const d1 = Math.max(0, f1e - BASE.f1);
+      const d2 = Math.max(0, f2e - BASE.f2);
+      const d3 = Math.max(0, f3e - BASE.f3);
+      const kwh = d1 + d2 + d3;
+
+      const cCons = kwh * price;
+      const imp = cCons + fixed2m + power;
+      const tax = mode === "detail"
+        ? (kwh * BASE.accisa + imp) * BASE.iva + (kwh * BASE.accisa)
+        : imp * (BASE.taxRef / BASE.impRef);
+
+      document.getElementById("dfasce").textContent = `${d1} / ${d2} / ${d3} kWh`;
+      document.getElementById("kwh_tot").textContent = `${kwh} kWh (~${(kwh / days).toFixed(2)}/g)`;
+      document.getElementById("c_cons").textContent = fmt(cCons);
+      document.getElementById("c_fix").textContent = fmt(fixed2m + power);
+      document.getElementById("c_imp").textContent = fmt(imp);
+      document.getElementById("c_tax").textContent = fmt(tax);
+      document.getElementById("c_tot").textContent = fmt(imp + tax);
+    }
+
+    ids.forEach((id) => document.getElementById(id).addEventListener("input", calc));
+    document.getElementById("save_btn").addEventListener("click", () => {
+      const cfg = {};
+      ids.forEach((id) => { cfg[id] = document.getElementById(id).value; });
+      localStorage.setItem("pwa_luce_cfg_v2", JSON.stringify(cfg));
+      showToast("Parametri salvati in locale");
+    });
+    document.getElementById("reset_btn").addEventListener("click", () => {
+      localStorage.removeItem("pwa_luce_cfg_v2");
+      load();
+      showToast("Valori di default ripristinati");
+    });
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+    load();
+  </script>
+</body>
+</html>
